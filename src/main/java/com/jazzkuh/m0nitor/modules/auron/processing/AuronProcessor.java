@@ -23,6 +23,7 @@ public class AuronProcessor {
         handlers.add(new MeteringHandler());
         handlers.add(new ModuleActiveHandler());
         handlers.add(new RouteHandler());
+        handlers.add(new ConfigSourceHandler());
     }
 
     public void process(String msg, JsonObject param) {

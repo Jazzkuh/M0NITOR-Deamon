@@ -4,6 +4,7 @@ import com.jazzkuh.m0nitor.framework.auron.button.ModuleButton;
 import com.jazzkuh.m0nitor.framework.auron.button.ModuleButtonTrigger;
 import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
 import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerType;
+import com.jazzkuh.m0nitor.modules.auron.trigger.module.SpotifyTrigger;
 import com.jazzkuh.m0nitor.modules.auron.trigger.module.SubBusTrigger;
 import lombok.Getter;
 
@@ -15,6 +16,8 @@ public class ModuleButtonTriggerRegistry {
 	private static Map<ModuleButtonTrigger, TriggerAction> triggers = new HashMap<>();
 
 	static {
+        registerAction(new ModuleButtonTrigger(ModuleButton.MOD_2_TOP_LEFT, TriggerType.MODULE_BUTTON_PRESSED), new SpotifyTrigger(ModuleButton.MOD_2_TOP_LEFT));
+
         registerAction(new ModuleButtonTrigger(ModuleButton.MOD_4_TOP_LEFT, TriggerType.MODULE_BUTTON_PRESSED), new SubBusTrigger(4, ModuleButton.MOD_4_TOP_LEFT));
 		registerAction(new ModuleButtonTrigger(ModuleButton.MOD_5_TOP_LEFT, TriggerType.MODULE_BUTTON_PRESSED), new SubBusTrigger(5, ModuleButton.MOD_5_TOP_LEFT));
         registerAction(new ModuleButtonTrigger(ModuleButton.MOD_6_TOP_LEFT, TriggerType.MODULE_BUTTON_PRESSED), new SubBusTrigger(6, ModuleButton.MOD_6_TOP_LEFT));

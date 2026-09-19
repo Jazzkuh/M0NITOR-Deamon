@@ -1,6 +1,7 @@
 package com.jazzkuh.m0nitor.utils.hue;
 
 import com.jazzkuh.m0nitor.Deamon;
+import com.jazzkuh.m0nitor.framework.auron.button.ControlButton;
 import com.jazzkuh.m0nitor.utils.Concurrency;
 import com.jazzkuh.m0nitor.utils.FileUtils;
 import io.github.zeroone3010.yahueapi.HueBridgeConnectionBuilder;
@@ -32,12 +33,19 @@ public class HueController {
     @Getter
     private String lastScene = "Osaka";
 
+    @Setter
+    @Getter
+    private ControlButton lastButton = ControlButton.LED_1B;
+
+    private final String bridgeIp;
+    private final String bridgeToken;
+
     @SneakyThrows
     public HueController() {
-        Concurrency.async().execute(() -> {
-            String bridgeIp = FileUtils.readFileFromResources("hue-bridge-ip.txt");
-            String bridgeToken = FileUtils.readFileFromResources("hue-bridge-token.txt");
+        this.bridgeIp = FileUtils.readFileFromResources("hue-bridge-ip.txt");
+        this.bridgeToken = FileUtils.readFileFromResources("hue-bridge-token.txt");
 
+        Concurrency.async().execute(() -> {
             setHue(new Hue(bridgeIp, bridgeToken));
             oldHue = new io.github.zeroone3010.yahueapi.Hue(bridgeIp, bridgeToken);
 

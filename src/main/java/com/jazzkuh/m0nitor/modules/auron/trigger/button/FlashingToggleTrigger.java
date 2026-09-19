@@ -18,15 +18,24 @@ public class FlashingToggleTrigger extends TriggerAction {
 		HueController hueController = Deamon.getInstance().getHueController();
 		Group room = hueController.getRoomByName("Studio");
 
-		for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
-			EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.YELLOW);
-		}
-
 		if (!auronModule.getEnabledButtons().contains("flashing")) {
-			EmberLedUtil.writeBlinkingLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW, ControlLedColor.OFF, ControlLedBlinkSpeed.SLOW);
+            for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
+                EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.OFF);
+            }
+
+            EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW);
             auronModule.getEnabledButtons().add("flashing");
 		} else {
-			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW);
+            for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
+                if (button == hueController.getLastButton()) {
+                    EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.YELLOW);
+                    continue;
+                }
+
+                EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.OFF);
+            }
+
+			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.OFF);
             auronModule.getEnabledButtons().remove("flashing");
 			hueController.setScene(room, hueController.getLastScene());
 		}
@@ -35,9 +44,9 @@ public class FlashingToggleTrigger extends TriggerAction {
 	@Override
 	public void startActions() {
 		if (!auronModule.getEnabledButtons().contains("flashing")) {
-			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW);
+			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.OFF);
 		} else {
-			EmberLedUtil.writeBlinkingLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW, ControlLedColor.OFF, ControlLedBlinkSpeed.SLOW);
-		}
+            EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_6B, ControlLedColor.YELLOW);
+        }
 	}
 }

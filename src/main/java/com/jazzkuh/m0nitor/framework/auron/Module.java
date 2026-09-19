@@ -11,6 +11,9 @@ public class Module {
     private String name;
 
     @Setter
+    private ModuleSource sources;
+
+    @Setter
     private boolean active;
 
     @Setter
@@ -39,6 +42,7 @@ public class Module {
         this.name = "Channel " + channelId;
         this.pgm = true;
         this.sub = true;
+        this.sources = ModuleSource.NONE;
     }
 
     public boolean isFaderActive() {

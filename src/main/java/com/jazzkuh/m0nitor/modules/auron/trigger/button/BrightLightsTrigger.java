@@ -16,24 +16,28 @@ public class BrightLightsTrigger extends TriggerAction {
 	@SneakyThrows
 	public void process() {
 		HueController hueController = Deamon.getInstance().getHueController();
-
-		for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
-			// Reset all other buttons
-            if (button != ControlButton.LED_7B) {
-                EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.YELLOW);
-            }
-		}
+        Group room = hueController.getRoomByName("Studio");
 
 		if (auronModule.getEnabledButtons().contains("bright_lights")) {
-			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_7B, ControlLedColor.GREEN);
-            auronModule.getEnabledButtons().remove("bright_lights");
+            for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
+                if (button == hueController.getLastButton()) {
+                    EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.YELLOW);
+                    continue;
+                }
 
-			Group room = hueController.getRoomByName("Studio");
-			hueController.setScene(room, "Studio");
+                EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.OFF);
+            }
+
+            EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_7B, ControlLedColor.OFF);
+            auronModule.getEnabledButtons().remove("bright_lights");
+            hueController.setScene(room, hueController.getLastScene());
 		} else {
+            for (ControlButton button : Deamon.getModuleManager().get(AuronModule.class).getHueButtons()) {
+                EmberLedUtil.writeStaticLed(auronModule, button, ControlLedColor.OFF);
+            }
+
             EmberLedUtil.writeBlinkingLed(auronModule, ControlButton.LED_7B, ControlLedColor.RED, ControlLedColor.OFF, ControlLedBlinkSpeed.SLOW);
             auronModule.getEnabledButtons().add("bright_lights");
-			Group room = hueController.getRoomByName("Studio");
 			hueController.setScene(room, "white");
 		}
 	}
@@ -43,7 +47,7 @@ public class BrightLightsTrigger extends TriggerAction {
 		if (auronModule.getEnabledButtons().contains("bright_lights")) {
             EmberLedUtil.writeBlinkingLed(auronModule, ControlButton.LED_7B, ControlLedColor.RED, ControlLedColor.OFF, ControlLedBlinkSpeed.SLOW);
 		} else {
-            EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_7B, ControlLedColor.GREEN);
+            EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_7B, ControlLedColor.OFF);
 		}
 	}
 }

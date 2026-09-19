@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.framework.auron.Module;
+import com.jazzkuh.m0nitor.framework.auron.ModuleSource;
 import com.jazzkuh.m0nitor.framework.auron.button.*;
 import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
 import com.jazzkuh.m0nitor.modules.auron.listeners.AuronSocket;
@@ -12,6 +13,7 @@ import com.jazzkuh.m0nitor.modules.auron.registry.ModuleButtonTriggerRegistry;
 import com.jazzkuh.m0nitor.modules.auron.tasks.FlashingTask;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
 import com.jazzkuh.m0nitor.utils.EmberLedUtil;
+import com.jazzkuh.m0nitor.utils.hue.HueController;
 import com.jazzkuh.m0nitor.utils.lighting.PhilipsWizLightController;
 import com.jazzkuh.m0nitor.utils.lighting.bulb.Bulb;
 import com.jazzkuh.m0nitor.utils.lighting.bulb.BulbRegistry;
@@ -19,14 +21,14 @@ import com.jazzkuh.modulemanager.generic.GenericModule;
 import com.jazzkuh.modulemanager.generic.GenericModuleManager;
 import de.labystudio.spotifyapi.SpotifyAPI;
 import de.labystudio.spotifyapi.model.Track;
+import io.github.zeroone3010.yahueapi.v2.Group;
+import io.github.zeroone3010.yahueapi.v2.Scene;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.awt.*;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -88,22 +90,24 @@ public class AuronModule extends GenericModule {
             PhilipsWizLightController.setRGBColor(ledBulb, Color.RED, 100);
             PhilipsWizLightController.setState(ledBulb, false);
         }
-
-        for (ButtonTrigger buttonTrigger : ButtonTriggerRegistry.getTriggers().keySet()) {
-            ControlButton controlButton = buttonTrigger.getControlButton();
-            EmberLedUtil.writeStaticLed(this, controlButton, controlButton.getDefaultLedColor());
-
-            TriggerAction triggerAction = ButtonTriggerRegistry.getAction(buttonTrigger);
-            if (triggerAction == null) continue;
-            triggerAction.startActions();
-        }
-
+        
         ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
         scheduler.scheduleAtFixedRate(() -> {
             if (this.auronSocket != null && this.auronSocket.isOpen()) {
                 this.auronSocket.send("{\"msg\":\"ping\"}");
             }
         }, 0, 15, TimeUnit.SECONDS);
+
+        scheduler.schedule(() -> {
+            for (ButtonTrigger buttonTrigger : ButtonTriggerRegistry.getTriggers().keySet()) {
+                ControlButton controlButton = buttonTrigger.getControlButton();
+                EmberLedUtil.writeStaticLed(this, controlButton, controlButton.getDefaultLedColor());
+
+                TriggerAction triggerAction = ButtonTriggerRegistry.getAction(buttonTrigger);
+                if (triggerAction == null) continue;
+                triggerAction.startActions();
+            }
+        }, 10, TimeUnit.MILLISECONDS);
     }
 
     @Override
@@ -143,5 +147,17 @@ public class AuronModule extends GenericModule {
 
     public void incrementFlashingSceneIndex() {
         flashingSceneIndex++;
+    }
+
+    public ModuleSource getModuleSource(int moduleNumber) {
+        Module module = modules.get(moduleNumber);
+        if (module == null) return ModuleSource.NONE;
+        return module.getSources();
+    }
+
+    public void setModuleSource(int moduleNumber, ModuleSource source) {
+        JsonObject param = new JsonObject();
+        param.addProperty("module_" + moduleNumber, source.getApiValue());
+        sendToSocket("set_config_source", param);
     }
 }

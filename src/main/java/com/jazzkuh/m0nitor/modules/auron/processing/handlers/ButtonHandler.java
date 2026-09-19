@@ -42,7 +42,7 @@ public class ButtonHandler extends AuronHandler {
 
                 if (moduleButton.isHasPressedColor()) {
                     if (pressed) {
-                        EmberLedUtil.writeStaticLed(auronModule, moduleButton, ControlLedColor.RED);
+                        EmberLedUtil.writeStaticLed(auronModule, moduleButton, ControlLedColor.GREEN);
                     } else {
                         EmberLedUtil.writeStaticLed(auronModule, moduleButton, moduleButton.getDefaultLedColor());
                     }
@@ -67,7 +67,7 @@ public class ButtonHandler extends AuronHandler {
 
             if (controlButton.isHasPressedColor()) {
                 if (pressed) {
-                    EmberLedUtil.writeStaticLed(auronModule, controlButton, ControlLedColor.RED);
+                    EmberLedUtil.writeStaticLed(auronModule, controlButton, ControlLedColor.GREEN);
                 } else {
                     EmberLedUtil.writeStaticLed(auronModule, controlButton, controlButton.getDefaultLedColor());
                 }
