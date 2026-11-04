@@ -17,4 +17,6 @@ public enum TriggerType {
     CUE_OFF,
     FADER_OFF_CUE_ON,
     FADER_OFF_CUE_OFF,
+    CHANNEL_ON_FADER_OFF,
+    CHANNEL_OFF_FADER_OFF,
 }

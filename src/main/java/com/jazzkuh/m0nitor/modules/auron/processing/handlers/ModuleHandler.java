@@ -30,6 +30,10 @@ public class ModuleHandler extends AuronHandler {
             module.setActive(active);
 
             ChannelTrigger channelTrigger = new ChannelTrigger(channelId, active ? TriggerType.CHANNEL_ON : TriggerType.CHANNEL_OFF);
+            if (!module.isFaderActive()) {
+                channelTrigger = new ChannelTrigger(channelId, active ? TriggerType.CHANNEL_ON_FADER_OFF : TriggerType.CHANNEL_OFF_FADER_OFF);
+            }
+
             TriggerAction triggerAction = ChannelTriggerRegistry.getAction(channelTrigger);
             if (triggerAction != null) {
                 triggerAction.process();

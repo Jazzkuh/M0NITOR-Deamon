@@ -6,7 +6,7 @@ import com.jazzkuh.m0nitor.modules.omniplayer.OmniModule;
 import com.jazzkuh.m0nitor.modules.omniplayer.gpio.GpiUtils;
 import lombok.SneakyThrows;
 
-public class GpiThriteenTrigger extends TriggerAction {
+public class GpiThirteenTrigger extends TriggerAction {
     private final OmniModule omniModule = Deamon.getModuleManager().get(OmniModule.class);
 
 	@Override
