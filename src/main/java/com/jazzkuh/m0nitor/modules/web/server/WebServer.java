@@ -23,6 +23,7 @@ public final class WebServer {
         this.register(PFLControlRoute.class);
         this.register(HueRoute.class);
         this.register(HueSceneRoute.class);
+        this.register(HueClipRoute.class);
 
         Spark.options("/*",
                 (request, response) -> {

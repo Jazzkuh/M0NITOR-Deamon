@@ -37,7 +37,10 @@ public class HueController {
     @Getter
     private ControlButton lastButton = ControlButton.LED_1B;
 
+    @Getter
     private final String bridgeIp;
+
+    @Getter
     private final String bridgeToken;
 
     @SneakyThrows

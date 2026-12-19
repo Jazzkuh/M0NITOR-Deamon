@@ -12,7 +12,8 @@ public enum Route {
     MEDIA("/media/:action"),
     HUE("/hue/action/:action/:light"),
     HUE_BRIGHTNESS("/hue/brightness/:light/:brightness"),
-    HUE_SCENE("/hue/scene/:group/:scene"),;
+    HUE_SCENE("/hue/scene/:group/:scene"),
+    HUE_CLIP("/hue/clip/*");
 
     private final String path;
 
