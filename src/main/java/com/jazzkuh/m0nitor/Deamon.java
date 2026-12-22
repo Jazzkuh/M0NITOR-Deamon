@@ -60,5 +60,6 @@ public final class Deamon {
 
     public void onShutdown() {
         moduleManager.disable();
+        MacCaffeinate.stop();
     }
 }

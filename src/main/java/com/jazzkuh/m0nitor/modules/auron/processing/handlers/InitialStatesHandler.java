@@ -40,6 +40,8 @@ public class InitialStatesHandler extends AuronHandler {
         }
 
 
+        auronModule.restoreButtonLeds();
+
         for (ModuleButtonTrigger moduleButtonTrigger : ModuleButtonTriggerRegistry.getTriggers().keySet()) {
             ModuleButton moduleButton = moduleButtonTrigger.getModuleButton();
             EmberLedUtil.writeStaticLed(auronModule, moduleButton, moduleButton.getDefaultLedColor());

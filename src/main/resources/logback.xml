@@ -1,4 +1,4 @@
-<configuration debug="true">
+<configuration>
     <conversionRule conversionWord="highlightex" converterClass="com.jazzkuh.m0nitor.utils.logging.CustomLoggerColorHighlighter"/>
     <conversionRule conversionWord="colorprefix" converterClass="com.jazzkuh.m0nitor.utils.logging.ColorPrefixConverter"/>
 
@@ -10,7 +10,7 @@
 
     <appender name="LOG_BUFFER" class="com.jazzkuh.m0nitor.utils.logging.LogAppender"/>
 
-    <root level="debug">
+    <root level="info">
         <appender-ref ref="STDOUT" />
         <appender-ref ref="LOG_BUFFER" />
     </root>

@@ -39,6 +39,31 @@ public class HueSceneTrigger extends TriggerAction {
 
         hueController.setLastButton(activeButton);
 		hueController.setLastScene(getScene());
-		hueController.setScene(room, getScene());
+
+		boolean partyMode = this.auronModule.getEnabledButtons().contains("party_mode");
+		boolean lightEffect = this.auronModule.getLightEffectTask().getEffect() != null;
+
+		if (this.auronModule.getEnabledButtons().contains("bright_lights")) {
+			EmberLedUtil.writeStaticLed(this.auronModule, ControlButton.LED_7B, ControlLedColor.OFF);
+			this.auronModule.getEnabledButtons().remove("bright_lights");
+		}
+
+		if (partyMode || lightEffect) {
+			for (ControlButton button : this.auronModule.getLightEffectButtons()) {
+				EmberLedUtil.writeStaticLed(this.auronModule, button, ControlLedColor.OFF);
+			}
+
+			boolean streaming = hueController.getEntertainment().isStreaming();
+
+			this.auronModule.getEnabledButtons().remove("party_mode");
+			this.auronModule.getLightEffectTask().stop();
+			this.auronModule.getPartyModeTask().stop();
+
+			if (!streaming) {
+				hueController.setScene(room, this.getScene());
+			}
+		} else {
+			hueController.setScene(room, this.getScene());
+		}
 	}
 }

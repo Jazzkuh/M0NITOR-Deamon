@@ -14,6 +14,10 @@ import org.slf4j.Logger;
 
 import java.net.URI;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class AuronSocket extends WebSocketClient {
     private static final Logger LOGGER = Deamon.getLogger();
@@ -32,6 +36,20 @@ public class AuronSocket extends WebSocketClient {
     private final AuronModule auronModule;
     private final WebModule webModule;
     private final AuronProcessor auronProcessor = new AuronProcessor();
+    private final ExecutorService processingExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "auron-processing");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final ScheduledExecutorService reconnectScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "auron-reconnect");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private volatile boolean reconnecting = false;
+    private volatile boolean shuttingDown = false;
+    private int reconnectAttempts = 0;
 
     public AuronSocket(AuronModule auronModule, WebModule webModule) {
         super(URI.create("ws://192.168.1.47/AURON"));
@@ -43,6 +61,7 @@ public class AuronSocket extends WebSocketClient {
     @Override
     public void onOpen(ServerHandshake handshakedata) {
         LOGGER.info("Connected to the AURON WebSocket server.");
+        this.reconnectAttempts = 0;
 
         JsonArray paramArray = new JsonArray();
         SUBSCRIPTIONS.forEach(paramArray::add);
@@ -53,31 +72,58 @@ public class AuronSocket extends WebSocketClient {
 
     @Override
     public void onMessage(String data) {
-        try {
-            JsonObject jsonObject = JsonParser.parseString(data).getAsJsonObject();
-            String msg = jsonObject.get("msg").getAsString();
-            JsonElement paramElement = jsonObject.get("param");
+        this.processingExecutor.execute(() -> {
+            try {
+                JsonObject jsonObject = JsonParser.parseString(data).getAsJsonObject();
+                String msg = jsonObject.get("msg").getAsString();
+                JsonElement paramElement = jsonObject.get("param");
 
-            if (paramElement != null && paramElement.isJsonObject()) {
-                auronProcessor.process(msg, paramElement.getAsJsonObject());
-            }
+                if (paramElement != null && paramElement.isJsonObject()) {
+                    auronProcessor.process(msg, paramElement.getAsJsonObject());
+                }
 
-            if (webModule.isEnabled()) {
-                webModule.sendToSocket(webModule.getJson());
+                if (webModule.isEnabled()) {
+                    webModule.queueBroadcast();
+                }
+            } catch (Exception e) {
+                LOGGER.warn("Failed to process message: {}", data, e);
             }
-        } catch (Exception e) {
-            LOGGER.warn("Failed to process message: {}", data, e);
-        }
+        });
     }
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        LOGGER.warn("Disconnected (code={}, reason={}), reconnecting...", code, reason);
-        reconnect();
+        if (this.shuttingDown || this.reconnecting) return;
+        this.reconnecting = true;
+
+        long delay = Math.min(30, 1L << Math.min(this.reconnectAttempts, 5));
+        this.reconnectAttempts++;
+        LOGGER.warn("Disconnected (code={}, reason={}), reconnecting in {}s...", code, reason, delay);
+
+        this.reconnectScheduler.schedule(() -> {
+            try {
+                this.reconnectBlocking();
+            } catch (Exception exception) {
+                LOGGER.warn("Reconnect to AURON failed: {}", exception.getMessage());
+            } finally {
+                this.reconnecting = false;
+            }
+
+            if (!this.isOpen() && !this.shuttingDown) {
+                this.onClose(-1, "reconnect failed", false);
+            }
+        }, delay, TimeUnit.SECONDS);
     }
 
     @Override
     public void onError(Exception e) {
-        LOGGER.error("WebSocket error", e);
+        LOGGER.warn("WebSocket error: {}", e.getMessage());
+    }
+
+    public void shutdown() {
+        this.shuttingDown = true;
+        this.reconnectScheduler.shutdownNow();
+        this.processingExecutor.shutdownNow();
+        this.close();
     }
 }

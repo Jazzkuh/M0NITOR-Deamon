@@ -10,7 +10,8 @@ public final class MacCaffeinate {
             caffeinateProcess = new ProcessBuilder(
                     "/usr/bin/caffeinate",
                     "-i", // prevent idle sleep
-                    "-s"  // prevent system sleep
+                    "-s", // prevent system sleep
+                    "-w", String.valueOf(ProcessHandle.current().pid())
             ).start();
 
             System.out.println("Caffeinate started");

@@ -73,6 +73,11 @@ public class LogViewerWindow extends JFrame {
 
         try {
             doc.insertString(doc.getLength(), entry.text() + "\n", attrs);
+
+            Element root = doc.getDefaultRootElement();
+            if (root.getElementCount() > 2000) {
+                doc.remove(0, root.getElement(root.getElementCount() - 2000).getStartOffset());
+            }
         } catch (BadLocationException ignored) {}
 
         textPane.setCaretPosition(doc.getLength());

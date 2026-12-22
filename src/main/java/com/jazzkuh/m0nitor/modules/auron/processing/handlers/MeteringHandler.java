@@ -54,5 +54,6 @@ public class MeteringHandler extends AuronHandler {
         meteringValues.put("vt_right", vtR);
 
         auronModule.setMeteringValues(meteringValues);
+        auronModule.getPgmTempoDetector().addLevel(progL, progR);
     }
 }

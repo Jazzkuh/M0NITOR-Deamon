@@ -6,7 +6,6 @@ import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.framework.auron.Module;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.modules.web.server.WebServer;
-import com.jazzkuh.m0nitor.utils.Concurrency;
 import com.jazzkuh.m0nitor.utils.FileUtils;
 import com.jazzkuh.modulemanager.generic.GenericModule;
 import com.jazzkuh.modulemanager.generic.GenericModuleManager;
@@ -18,10 +17,25 @@ import spark.Response;
 
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class WebModule extends GenericModule {
     @Getter
-    private final Set<Session> sessions = new HashSet<>();
+    private final Set<Session> sessions = ConcurrentHashMap.newKeySet();
+
+    private final ScheduledExecutorService broadcastScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "web-broadcast");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private final AtomicBoolean broadcastQueued = new AtomicBoolean(false);
+
+    private String apiKey;
 
     @Getter
     private WebServer webServer;
@@ -40,6 +54,7 @@ public class WebModule extends GenericModule {
 
     @Override
     public void onDisable() {
+        this.broadcastScheduler.shutdownNow();
         Deamon.getLogger().info("WebModule disabled");
     }
 
@@ -111,22 +126,45 @@ public class WebModule extends GenericModule {
         return jsonObject;
     }
 
-    @SneakyThrows
-    public void sendToSocket(JsonObject jsonObject) {
-        Concurrency.async().execute(() -> getSessions().stream().filter(Session::isOpen).forEach(session -> {
+    public void queueBroadcast() {
+        if (this.sessions.isEmpty()) return;
+        if (!this.broadcastQueued.compareAndSet(false, true)) return;
+
+        this.broadcastScheduler.schedule(() -> {
+            this.broadcastQueued.set(false);
             try {
-                session.getRemote().sendString(jsonObject.toString());
-            } catch (Exception ignored) {
+                this.sendToSocket(this.getJson());
+            } catch (Exception exception) {
+                Deamon.getLogger().warn("Failed to broadcast state: " + exception.getMessage());
             }
-        }));
+        }, 50, TimeUnit.MILLISECONDS);
+    }
+
+    public void sendToSocket(JsonObject jsonObject) {
+        String message = jsonObject.toString();
+        for (Session session : this.sessions) {
+            if (!session.isOpen()) {
+                this.sessions.remove(session);
+                continue;
+            }
+
+            try {
+                session.getRemote().sendString(message);
+            } catch (Exception exception) {
+                this.sessions.remove(session);
+            }
+        }
     }
 
     @SneakyThrows
     public boolean authorized(Request request, Response response) {
         String apiKey = request.headers("X-API-Key");
 
-        String requiredKey = FileUtils.readFileFromResources("api-key.txt");
-        if (apiKey == null || !apiKey.equals(requiredKey)) {
+        if (this.apiKey == null) {
+            this.apiKey = FileUtils.readFileFromResources("api-key.txt");
+        }
+
+        if (apiKey == null || !apiKey.equals(this.apiKey)) {
             JsonObject object = new JsonObject();
             object.addProperty("success", false);
             object.addProperty("message", "You are not authorized to access this route.");

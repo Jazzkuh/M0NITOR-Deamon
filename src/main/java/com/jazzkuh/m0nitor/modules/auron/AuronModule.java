@@ -10,11 +10,13 @@ import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
 import com.jazzkuh.m0nitor.modules.auron.listeners.AuronSocket;
 import com.jazzkuh.m0nitor.modules.auron.registry.ButtonTriggerRegistry;
 import com.jazzkuh.m0nitor.modules.auron.registry.ModuleButtonTriggerRegistry;
-import com.jazzkuh.m0nitor.modules.auron.tasks.FlashingTask;
+import com.jazzkuh.m0nitor.modules.auron.tasks.PartyModeTask;
+import com.jazzkuh.m0nitor.modules.auron.tasks.LightEffectTask;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
 import com.jazzkuh.m0nitor.utils.EmberLedUtil;
 import com.jazzkuh.m0nitor.utils.hue.HueController;
 import com.jazzkuh.m0nitor.utils.lighting.PhilipsWizLightController;
+import com.jazzkuh.m0nitor.utils.music.PgmTempoDetector;
 import com.jazzkuh.m0nitor.utils.lighting.bulb.Bulb;
 import com.jazzkuh.m0nitor.utils.lighting.bulb.BulbRegistry;
 import com.jazzkuh.modulemanager.generic.GenericModule;
@@ -50,17 +52,31 @@ public class AuronModule extends GenericModule {
 
     private final List<String> enabledButtons = new ArrayList<>();
 
-    private int flashingSceneIndex = 0;
+    private final PgmTempoDetector pgmTempoDetector = new PgmTempoDetector();
 
     private final ControlButton[] hueButtons = new ControlButton[]{
             ControlButton.LED_1B, ControlButton.LED_2B, ControlButton.LED_3B,
             ControlButton.LED_4B, ControlButton.LED_5B, ControlButton.LED_6B
     };
 
+    private final ControlButton[] lightEffectButtons = new ControlButton[]{
+            ControlButton.LED_4A, ControlButton.LED_5A, ControlButton.LED_6A, ControlButton.LED_7A, ControlButton.LED_8A
+    };
+
     @Getter
     private AuronSocket auronSocket;
 
     private WebModule webModule;
+
+    private PartyModeTask partyModeTask;
+
+    private LightEffectTask lightEffectTask;
+
+    private final ScheduledExecutorService pingScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "auron-ping");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public AuronModule(GenericModuleManager owningManager) {
         super(owningManager);
@@ -83,7 +99,11 @@ public class AuronModule extends GenericModule {
         this.auronSocket = new AuronSocket(this, webModule);
         this.auronSocket.connect();
 
-        registerComponent(new FlashingTask(this));
+        this.partyModeTask = new PartyModeTask(this);
+        registerComponent(this.partyModeTask);
+
+        this.lightEffectTask = new LightEffectTask(this);
+        registerComponent(this.lightEffectTask);
 
         Bulb ledBulb = BulbRegistry.getBulbByName("studio_led");
         if (ledBulb != null) {
@@ -91,38 +111,56 @@ public class AuronModule extends GenericModule {
             PhilipsWizLightController.setState(ledBulb, false);
         }
         
-        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-        scheduler.scheduleAtFixedRate(() -> {
-            if (this.auronSocket != null && this.auronSocket.isOpen()) {
-                this.auronSocket.send("{\"msg\":\"ping\"}");
+        this.pingScheduler.scheduleAtFixedRate(() -> {
+            try {
+                if (this.auronSocket != null && this.auronSocket.isOpen()) {
+                    this.auronSocket.send("{\"msg\":\"ping\"}");
+                }
+            } catch (Exception exception) {
+                Deamon.getLogger().warn("Failed to ping AURON: " + exception.getMessage());
             }
-        }, 0, 15, TimeUnit.SECONDS);
-
-        scheduler.schedule(() -> {
-            for (ButtonTrigger buttonTrigger : ButtonTriggerRegistry.getTriggers().keySet()) {
-                ControlButton controlButton = buttonTrigger.getControlButton();
-                EmberLedUtil.writeStaticLed(this, controlButton, controlButton.getDefaultLedColor());
-
-                TriggerAction triggerAction = ButtonTriggerRegistry.getAction(buttonTrigger);
-                if (triggerAction == null) continue;
-                triggerAction.startActions();
-            }
-        }, 10, TimeUnit.MILLISECONDS);
+        }, 15, 15, TimeUnit.SECONDS);
     }
 
     @Override
     public void onDisable() {
+        Deamon.getInstance().getHueController().getEntertainment().stop();
+
         EmberLedUtil.writeAll(this, ControlLedColor.OFF);
         EmberLedUtil.writeAllModuleButtons(this, ControlLedColor.OFF);
+
+        this.pingScheduler.shutdownNow();
+        if (this.auronSocket != null) {
+            this.auronSocket.shutdown();
+        }
+    }
+
+    public void restoreButtonLeds() {
+        Set<ControlButton> restoredButtons = new HashSet<>();
+        for (ButtonTrigger buttonTrigger : ButtonTriggerRegistry.getTriggers().keySet()) {
+            ControlButton controlButton = buttonTrigger.getControlButton();
+            if (!restoredButtons.add(controlButton)) continue;
+
+            EmberLedUtil.writeStaticLed(this, controlButton, controlButton.getDefaultLedColor());
+
+            TriggerAction triggerAction = ButtonTriggerRegistry.getAction(buttonTrigger);
+            if (triggerAction == null) continue;
+            triggerAction.startActions();
+        }
     }
 
     public void sendToSocket(String command, JsonElement param) {
-        if (auronSocket == null) return;
+        if (auronSocket == null || !auronSocket.isOpen()) return;
 
         JsonObject base = new JsonObject();
         base.addProperty("msg", command);
         base.add("param", param);
-        this.auronSocket.send(base.toString());
+
+        try {
+            this.auronSocket.send(base.toString());
+        } catch (Exception exception) {
+            Deamon.getLogger().warn("Failed to send " + command + " to AURON: " + exception.getMessage());
+        }
     }
 
     public JsonObject getSpotifyJson() {
@@ -143,10 +181,6 @@ public class AuronModule extends GenericModule {
 
         spotify.addProperty("playing", Deamon.getInstance().getMusicEngine().isPlaying());
         return spotify;
-    }
-
-    public void incrementFlashingSceneIndex() {
-        flashingSceneIndex++;
     }
 
     public ModuleSource getModuleSource(int moduleNumber) {

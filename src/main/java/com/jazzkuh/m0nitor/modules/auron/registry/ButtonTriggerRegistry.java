@@ -18,12 +18,22 @@ public class ButtonTriggerRegistry {
 		registerAction(new ButtonTrigger(ControlButton.LED_1A, TriggerType.BUTTON_PRESSED), new MusicPlayPauseTrigger());
 		registerAction(new ButtonTrigger(ControlButton.LED_2A, TriggerType.BUTTON_PRESSED), new MusicSkipTrigger());
 		registerAction(new ButtonTrigger(ControlButton.LED_3A, TriggerType.BUTTON_PRESSED), new MusicPreviousTrigger());
+		registerAction(new ButtonTrigger(ControlButton.LED_4A, TriggerType.BUTTON_PRESSED), new LightEffectTrigger("strobe", ControlButton.LED_4A, true));
+		registerAction(new ButtonTrigger(ControlButton.LED_4A, TriggerType.BUTTON_RELEASED), new LightEffectTrigger("strobe", ControlButton.LED_4A, false));
+		registerAction(new ButtonTrigger(ControlButton.LED_5A, TriggerType.BUTTON_PRESSED), new LightEffectTrigger("color_strobe", ControlButton.LED_5A, true));
+		registerAction(new ButtonTrigger(ControlButton.LED_5A, TriggerType.BUTTON_RELEASED), new LightEffectTrigger("color_strobe", ControlButton.LED_5A, false));
+		registerAction(new ButtonTrigger(ControlButton.LED_6A, TriggerType.BUTTON_PRESSED), new LightEffectTrigger("lightning", ControlButton.LED_6A, true));
+		registerAction(new ButtonTrigger(ControlButton.LED_6A, TriggerType.BUTTON_RELEASED), new LightEffectTrigger("lightning", ControlButton.LED_6A, false));
+		registerAction(new ButtonTrigger(ControlButton.LED_7A, TriggerType.BUTTON_PRESSED), new LightEffectTrigger("sweep", ControlButton.LED_7A, true));
+		registerAction(new ButtonTrigger(ControlButton.LED_7A, TriggerType.BUTTON_RELEASED), new LightEffectTrigger("sweep", ControlButton.LED_7A, false));
+		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_PRESSED), new FinisherTrigger(true));
+		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_RELEASED), new FinisherTrigger(false));
 
 
 //		registerAction(new ButtonTrigger(ControlButton.LED_7A, TriggerType.BUTTON_PRESSED), new DisableSpotifyFaderTrigger());
 //		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_PRESSED), new FaderSkipToggleTrigger());
 
-		registerAction(new ButtonTrigger(ControlButton.LED_6B, TriggerType.BUTTON_PRESSED), new FlashingToggleTrigger());
+		registerAction(new ButtonTrigger(ControlButton.LED_6B, TriggerType.BUTTON_PRESSED), new PartyModeToggleTrigger());
 		registerAction(new ButtonTrigger(ControlButton.LED_7B, TriggerType.BUTTON_PRESSED), new BrightLightsTrigger());
         registerAction(new ButtonTrigger(ControlButton.LED_8B, TriggerType.BUTTON_PRESSED), new HueLightsTrigger());
 

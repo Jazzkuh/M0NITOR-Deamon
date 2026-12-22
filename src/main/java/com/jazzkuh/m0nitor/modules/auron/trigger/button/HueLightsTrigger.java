@@ -17,6 +17,8 @@ public class HueLightsTrigger extends TriggerAction {
 		HueController hueController = Deamon.getInstance().getHueController();
 
         Group room = hueController.getRoomByName("Studio");
+		if (room == null) return;
+
 		if (room.isAnyOn()) {
 			EmberLedUtil.writeStaticLed(auronModule, ControlButton.LED_8B, ControlLedColor.RED);
 			room.turnOff();
