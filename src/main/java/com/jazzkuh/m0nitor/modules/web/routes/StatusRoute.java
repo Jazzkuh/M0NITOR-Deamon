@@ -1,6 +1,6 @@
 package com.jazzkuh.m0nitor.modules.web.routes;
 
-import com.jazzkuh.m0nitor.framework.web.Route;
+import com.jazzkuh.m0nitor.framework.web.enums.Route;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
 
 import static spark.Spark.get;

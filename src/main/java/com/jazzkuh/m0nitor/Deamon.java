@@ -1,20 +1,16 @@
 package com.jazzkuh.m0nitor;
 
 import ch.qos.logback.classic.Level;
-import com.jazzkuh.m0nitor.utils.TrayIconUtils;
-import com.jazzkuh.m0nitor.utils.hue.HueController;
-import com.jazzkuh.m0nitor.utils.music.MusicEngine;
-import com.jazzkuh.m0nitor.utils.music.SpotifyEventListener;
+import com.jazzkuh.m0nitor.configuration.DefaultConfiguration;
+import com.jazzkuh.m0nitor.utils.MacCaffeinate;
 import com.jazzkuh.modulemanager.generic.GenericModuleManager;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.SneakyThrows;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.awt.*;
-import java.net.URL;
+import java.io.File;
 
 public final class Deamon {
 
@@ -25,41 +21,43 @@ public final class Deamon {
     private static Deamon instance;
 
     @Getter @Setter(AccessLevel.PRIVATE)
+    private static DefaultConfiguration defaultConfiguration;
+
+    @Getter @Setter(AccessLevel.PRIVATE)
     private static GenericModuleManager moduleManager;
 
-    @Getter
-    private final MusicEngine musicEngine;
-
-    @Getter
-    private final HueController hueController;
-
-    @SneakyThrows
     public Deamon() {
         setInstance(this);
         setLogger(LoggerFactory.getLogger(getClass().getSimpleName()));
         ((ch.qos.logback.classic.Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME)).setLevel(Level.INFO);
 
-        URL imageUrl = this.getClass().getClassLoader().getResource("tray.png");
-        Image image = Toolkit.getDefaultToolkit().createImage(imageUrl);
-        this.hueController = new HueController();
+        MacCaffeinate.start();
 
+        setDefaultConfiguration(new DefaultConfiguration(this.getDataFolder()));
+        defaultConfiguration.saveConfiguration();
 
-        
         setModuleManager(new GenericModuleManager(logger));
         moduleManager.scanModules(getClass());
         moduleManager.load();
-
-        System.setProperty("SPOTIFY_API_DEBUG", "false");
-
-        this.musicEngine = new MusicEngine(MusicEngine.MusicEngineProvider.SPOTIFY);
-        this.musicEngine.getSpotifyAPI().registerListener(new SpotifyEventListener(this.musicEngine));
-
         moduleManager.enable();
-        TrayIconUtils.create(image);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(this::onShutdown, "deamon-shutdown"));
+        getLogger().info("Deamon started with configuration from {}", this.getDataFolder().getAbsolutePath());
     }
 
     public void onShutdown() {
-        moduleManager.disable();
-        MacCaffeinate.stop();
+        try {
+            moduleManager.disable();
+            MacCaffeinate.stop();
+            getLogger().info("Deamon has been shutdown.");
+        } catch (Exception exception) {
+            getLogger().error("Failed to shutdown deamon.", exception);
+        }
+    }
+
+    public File getDataFolder() {
+        File dataFolder = new File(System.getProperty("user.home"), ".m0nitor");
+        if (!dataFolder.exists()) dataFolder.mkdirs();
+        return dataFolder;
     }
 }

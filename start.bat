@@ -8,7 +8,7 @@ SET JAVA_MEM_MIN=512M
 
 SET JAVA_MEM_MAX=512M
 
-SET JAR_PATH=C:\Users\Jazz\IdeaProjects\M0NITOR-Deamon\target\Deamon-1.0-SNAPSHOT-shaded.jar
+SET JAR_PATH=C:\Users\Jazz\IdeaProjects\M0NITOR-Deamon\build\libs\deamon.jar
 
 
 

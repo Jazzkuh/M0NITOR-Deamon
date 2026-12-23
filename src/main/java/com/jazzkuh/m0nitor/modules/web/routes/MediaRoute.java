@@ -1,10 +1,9 @@
 package com.jazzkuh.m0nitor.modules.web.routes;
 
-import com.google.gson.JsonObject;
 import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.web.Route;
+import com.jazzkuh.m0nitor.framework.web.enums.Route;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
-import com.jazzkuh.m0nitor.utils.music.MusicEngine;
+import com.jazzkuh.m0nitor.modules.music.MusicModule;
 import de.labystudio.spotifyapi.model.MediaKey;
 
 import static spark.Spark.get;
@@ -17,38 +16,24 @@ public final class MediaRoute {
             }
 
             String action = request.params(":action");
-            MusicEngine musicEngine = Deamon.getInstance().getMusicEngine();
+            MusicModule musicModule = Deamon.getModuleManager().get(MusicModule.class);
             switch (action.toLowerCase()) {
                 case "play":
-                    musicEngine.pressMediaKey(MediaKey.PLAY_PAUSE);
+                    musicModule.pressMediaKey(MediaKey.PLAY_PAUSE);
                     break;
                 case "next":
-                    musicEngine.pressMediaKey(MediaKey.NEXT);
+                    musicModule.pressMediaKey(MediaKey.NEXT);
                     break;
                 case "previous":
-                    musicEngine.pressMediaKey(MediaKey.PREV);
+                    musicModule.pressMediaKey(MediaKey.PREV);
                     break;
                 default:
-                    response.body(getError("Invalid action").toString());
+                    response.body(webModule.getError("Invalid action").toString());
                     return response.body();
             }
 
-            response.body(getSuccess("PFL Control updated").toString());
+            response.body(webModule.getSuccess("PFL Control updated").toString());
             return response.body();
         });
-    }
-
-    public JsonObject getError(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", false);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
-    }
-
-    public JsonObject getSuccess(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", true);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
     }
 }

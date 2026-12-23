@@ -1,10 +1,9 @@
 package com.jazzkuh.m0nitor.modules.auron.tasks;
 
-import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
-import com.jazzkuh.m0nitor.utils.hue.HueController;
-import com.jazzkuh.m0nitor.utils.hue.HueEntertainment;
-import com.jazzkuh.m0nitor.utils.music.MusicEngine;
+import com.jazzkuh.m0nitor.modules.hue.HueModule;
+import com.jazzkuh.m0nitor.modules.hue.manager.EntertainmentManager;
+import com.jazzkuh.m0nitor.modules.music.MusicModule;
 import com.jazzkuh.modulemanager.generic.handlers.tasks.TaskInfo;
 import io.github.zeroone3010.yahueapi.v2.Group;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +14,7 @@ import java.util.TimerTask;
 
 @RequiredArgsConstructor
 @TaskInfo(period = 40, delay = 1000, repeating = true)
-public class PartyModeTask extends TimerTask {
+public final class PartyModeTask extends TimerTask {
     private final AuronModule auronModule;
 
     private final Random random = new Random();
@@ -39,14 +38,14 @@ public class PartyModeTask extends TimerTask {
 
         if (this.auronModule.getLightEffectTask().getEffect() != null) return;
 
-        HueController hueController = Deamon.getInstance().getHueController();
-        Group room = hueController.getRoomByName("Studio");
+        HueModule hueModule = this.auronModule.getHueModule();
+        Group room = hueModule.getRoomByName("Studio");
         if (room == null) {
-            hueController.getEntertainment().stop();
+            hueModule.getEntertainmentManager().stop();
             return;
         }
 
-        hueController.restoreSceneInstant(room, hueController.getLastScene());
+        hueModule.restoreSceneInstant(room, hueModule.getLastScene());
     }
 
     @Override
@@ -59,7 +58,7 @@ public class PartyModeTask extends TimerTask {
 
             if (this.auronModule.getLightEffectTask().getEffect() != null) return;
 
-            HueEntertainment entertainment = Deamon.getInstance().getHueController().getEntertainment();
+            EntertainmentManager entertainment = this.auronModule.getHueModule().getEntertainmentManager();
             if (this.running && !entertainment.isStreaming()) {
                 this.running = false;
             }
@@ -79,13 +78,13 @@ public class PartyModeTask extends TimerTask {
             int size = this.levels.length;
             if (size == 0) return;
 
-            MusicEngine musicEngine = Deamon.getInstance().getMusicEngine();
+            MusicModule musicModule = this.auronModule.getMusicModule();
             double bpm = 0;
-            if (musicEngine.isPlaying()) {
-                bpm = musicEngine.getTrackBpm();
+            if (musicModule.isPlaying()) {
+                bpm = musicModule.getTrackBpm();
             }
             if (bpm <= 0) {
-                bpm = this.auronModule.getPgmTempoDetector().getBpm();
+                bpm = musicModule.getPgmTempoDetector().getBpm();
             }
 
             float targetSpeed = 1f;
@@ -230,7 +229,7 @@ public class PartyModeTask extends TimerTask {
             this.tick++;
             this.effectTicks++;
         } catch (Exception exception) {
-            Deamon.getLogger().warn("Error in party mode task: " + exception.getMessage());
+            this.auronModule.getLogger().warn("Error in party mode task: {}", exception.getMessage());
         }
     }
 }

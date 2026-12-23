@@ -1,20 +1,23 @@
 package com.jazzkuh.m0nitor.modules.auron.processing.handlers;
 
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.framework.auron.AuronHandler;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
+import lombok.RequiredArgsConstructor;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class MeteringHandler extends AuronHandler {
-    private final AuronModule auronModule = Deamon.getModuleManager().get(AuronModule.class);
+@RequiredArgsConstructor
+public final class MeteringHandler extends AuronHandler {
+
+    private final AuronModule auronModule;
 
     @Override
     public boolean shouldProcess(String msg) {
         return msg.equalsIgnoreCase("on_metering:master");
     }
+
     @Override
     public void process(String msg, JsonObject param) {
         double progL = param.getAsJsonObject("pgm").get("left").getAsDouble();
@@ -53,7 +56,7 @@ public class MeteringHandler extends AuronHandler {
         meteringValues.put("vt_left", vtL);
         meteringValues.put("vt_right", vtR);
 
-        auronModule.setMeteringValues(meteringValues);
-        auronModule.getPgmTempoDetector().addLevel(progL, progR);
+        this.auronModule.setMeteringValues(meteringValues);
+        this.auronModule.getMusicModule().getPgmTempoDetector().addLevel(progL, progR);
     }
 }

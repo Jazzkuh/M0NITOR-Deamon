@@ -1,10 +1,10 @@
 package com.jazzkuh.m0nitor.utils;
 
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlButton;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlLedBlinkSpeed;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlLedColor;
-import com.jazzkuh.m0nitor.framework.auron.button.ModuleButton;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlButton;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlLedBlinkSpeed;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlLedColor;
+import com.jazzkuh.m0nitor.framework.auron.enums.ModuleButton;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import lombok.experimental.UtilityClass;
 
@@ -29,25 +29,9 @@ import lombok.experimental.UtilityClass;
  */
 @UtilityClass
 public class EmberLedUtil {
-    public static void writeChannelLed(AuronModule module, int channel, ControlLedColor color) {
-        String colorPath = "0.1." + (channel - 1) + ".5.3.2";
-        String blinkMode = "0.1." + (channel - 1) + ".5.3.1";
-
-        sendSetValue(module, colorPath, color.getEmberValue());
-        sendSetValue(module, blinkMode, ControlLedBlinkSpeed.STATIC.getEmberValue());
-    }
-
     public static void writeStaticLed(AuronModule module, ModuleButton button, ControlLedColor color) {
         sendSetValue(module, button.getEmberOnColorPath(), color.getEmberValue());
         sendSetValue(module, button.getEmberBlinkModePath(), ControlLedBlinkSpeed.STATIC.getEmberValue());
-    }
-
-    public static void writeBlinkingLed(AuronModule module, ModuleButton button,
-                                        ControlLedColor onColor, ControlLedColor offColor,
-                                        ControlLedBlinkSpeed speed) {
-        sendSetValue(module, button.getEmberOnColorPath(), onColor.getEmberValue());
-        sendSetValue(module, button.getEmberOffColorPath(), offColor.getEmberValue());
-        sendSetValue(module, button.getEmberBlinkModePath(), speed.getEmberValue());
     }
 
     public static void writeAllModuleButtons(AuronModule module, ControlLedColor color) {
@@ -81,59 +65,10 @@ public class EmberLedUtil {
         }
     }
 
-    /**
-     * Sets all buttons in a specific row to a single static color.
-     *
-     * @param row "A" or "B"
-     */
-    public static void writeRow(AuronModule module, String row, ControlLedColor color) {
-        for (ControlButton button : ControlButton.values()) {
-            if (button.getRow().equals(row)) {
-                writeStaticLed(module, button, color);
-            }
-        }
-    }
-
-    /**
-     * Turns off a single LED.
-     */
-    public static void writeLedOff(AuronModule module, ControlButton button) {
-        writeStaticLed(module, button, ControlLedColor.OFF);
-    }
-
-    /**
-     * Turns off all LEDs on rows A and B.
-     */
-    public static void writeAllOff(AuronModule module) {
-        writeAll(module, ControlLedColor.OFF);
-    }
-
-    /**
-     * Reads the current on_color value of a button via Ember+ get_value.
-     */
-    public static void readOnColor(AuronModule module, ControlButton button) {
-        sendGetValue(module, button.getEmberOnColorPath());
-    }
-
-    /**
-     * Reads the current blink mode of a button via Ember+ get_value.
-     */
-    public static void readBlinkMode(AuronModule module, ControlButton button) {
-        sendGetValue(module, button.getEmberBlinkModePath());
-    }
-
-    // ── Internal ──
-
     private static void sendSetValue(AuronModule module, String path, int value) {
         JsonObject param = new JsonObject();
         param.addProperty("path", path);
         param.addProperty("value", value);
         module.sendToSocket("set_value", param);
-    }
-
-    private static void sendGetValue(AuronModule module, String path) {
-        JsonObject param = new JsonObject();
-        param.addProperty("path", path);
-        module.sendToSocket("get_value", param);
     }
 }

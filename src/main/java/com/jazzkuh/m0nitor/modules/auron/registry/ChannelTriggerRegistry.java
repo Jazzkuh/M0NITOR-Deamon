@@ -1,17 +1,12 @@
 package com.jazzkuh.m0nitor.modules.auron.registry;
 
-import com.jazzkuh.m0nitor.framework.auron.button.ButtonTrigger;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlButton;
-import com.jazzkuh.m0nitor.framework.auron.channel.ChannelTrigger;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerType;
-import com.jazzkuh.m0nitor.modules.auron.trigger.fader.OnAirLightTrigger;
-import com.jazzkuh.m0nitor.modules.auron.trigger.fader.OnTrigger;
-import com.jazzkuh.m0nitor.modules.auron.trigger.fader.RegularLightTrigger;
-import com.jazzkuh.m0nitor.modules.auron.trigger.fader.music.MusicPauseTrigger;
-import com.jazzkuh.m0nitor.modules.auron.trigger.fader.music.MusicSkipStartTrigger;
-import com.jazzkuh.m0nitor.modules.omniplayer.trigger.GpiFourTrigger;
-import com.jazzkuh.m0nitor.modules.omniplayer.trigger.GpiThreeTrigger;
+import com.jazzkuh.m0nitor.framework.auron.triggers.ChannelTrigger;
+import com.jazzkuh.m0nitor.framework.auron.actions.TriggerAction;
+import com.jazzkuh.m0nitor.framework.auron.enums.TriggerType;
+import com.jazzkuh.m0nitor.modules.auron.triggers.channel.OnAirLightTrigger;
+import com.jazzkuh.m0nitor.modules.auron.triggers.channel.RegularLightTrigger;
+import com.jazzkuh.m0nitor.modules.auron.triggers.channel.MusicPauseTrigger;
+import com.jazzkuh.m0nitor.modules.auron.triggers.channel.MusicSkipStartTrigger;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,9 +20,6 @@ public class ChannelTriggerRegistry {
 		registerAction(new ChannelTrigger(TriggerType.MICROPHONE_OFF), new RegularLightTrigger());
 		registerAction(new ChannelTrigger(spotifyChannel, TriggerType.MODULE_ACTIVE), new MusicSkipStartTrigger());
 		registerAction(new ChannelTrigger(spotifyChannel, TriggerType.MODULE_INACTIVE), new MusicPauseTrigger());
-
-        registerAction(new ChannelTrigger(10, TriggerType.MODULE_ACTIVE), new GpiThreeTrigger());
-        registerAction(new ChannelTrigger(10, TriggerType.MODULE_INACTIVE), new GpiFourTrigger());
 	}
 
     public static void registerAction(ChannelTrigger channelTrigger, TriggerAction triggerAction) {

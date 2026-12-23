@@ -1,16 +1,19 @@
 package com.jazzkuh.m0nitor.modules.auron.processing.handlers;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.auron.Module;
-import com.jazzkuh.m0nitor.framework.auron.ModuleSource;
 import com.jazzkuh.m0nitor.framework.auron.AuronHandler;
+import com.jazzkuh.m0nitor.framework.auron.enums.ModuleSource;
+import com.jazzkuh.m0nitor.framework.auron.objects.Module;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 
-public class ConfigSourceHandler extends AuronHandler {
-    private final AuronModule auronModule = Deamon.getModuleManager().get(AuronModule.class);
+@RequiredArgsConstructor
+public final class ConfigSourceHandler extends AuronHandler {
+
+    private final AuronModule auronModule;
 
     @Override
     public boolean shouldProcess(String msg) {
@@ -19,17 +22,17 @@ public class ConfigSourceHandler extends AuronHandler {
 
     @Override
     public void process(String msg, JsonObject param) {
-        for (Map.Entry<String, com.google.gson.JsonElement> entry : param.entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : param.entrySet()) {
             if (!entry.getKey().startsWith("module_")) continue;
             int channelId = Integer.parseInt(entry.getKey().split("_")[1]);
 
-            Module module = auronModule.getModules().get(channelId);
+            Module module = this.auronModule.getModules().get(channelId);
             if (module == null) continue;
 
             ModuleSource source = ModuleSource.fromIndex(entry.getValue().getAsInt());
             module.setSources(source);
 
-            Deamon.getLogger().info("Module " + channelId + " source updated: " + source.getApiValue());
+            this.auronModule.getLogger().info("Module {} source updated: {}", channelId, source.getApiValue());
         }
     }
 }

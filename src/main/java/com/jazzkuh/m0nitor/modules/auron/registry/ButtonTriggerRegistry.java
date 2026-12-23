@@ -1,10 +1,10 @@
 package com.jazzkuh.m0nitor.modules.auron.registry;
 
-import com.jazzkuh.m0nitor.framework.auron.button.ButtonTrigger;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlButton;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerType;
-import com.jazzkuh.m0nitor.modules.auron.trigger.button.*;
+import com.jazzkuh.m0nitor.framework.auron.triggers.ButtonTrigger;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlButton;
+import com.jazzkuh.m0nitor.framework.auron.actions.TriggerAction;
+import com.jazzkuh.m0nitor.framework.auron.enums.TriggerType;
+import com.jazzkuh.m0nitor.modules.auron.triggers.button.*;
 import lombok.Getter;
 
 import java.util.HashMap;
@@ -28,10 +28,6 @@ public class ButtonTriggerRegistry {
 		registerAction(new ButtonTrigger(ControlButton.LED_7A, TriggerType.BUTTON_RELEASED), new LightEffectTrigger("sweep", ControlButton.LED_7A, false));
 		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_PRESSED), new FinisherTrigger(true));
 		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_RELEASED), new FinisherTrigger(false));
-
-
-//		registerAction(new ButtonTrigger(ControlButton.LED_7A, TriggerType.BUTTON_PRESSED), new DisableSpotifyFaderTrigger());
-//		registerAction(new ButtonTrigger(ControlButton.LED_8A, TriggerType.BUTTON_PRESSED), new FaderSkipToggleTrigger());
 
 		registerAction(new ButtonTrigger(ControlButton.LED_6B, TriggerType.BUTTON_PRESSED), new PartyModeToggleTrigger());
 		registerAction(new ButtonTrigger(ControlButton.LED_7B, TriggerType.BUTTON_PRESSED), new BrightLightsTrigger());

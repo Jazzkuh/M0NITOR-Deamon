@@ -1,16 +1,15 @@
 package com.jazzkuh.m0nitor.modules.web.routes;
 
-import com.google.gson.JsonObject;
 import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.web.Route;
+import com.jazzkuh.m0nitor.framework.web.enums.Route;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
-import com.jazzkuh.m0nitor.utils.hue.HueController;
+import com.jazzkuh.m0nitor.modules.hue.HueModule;
 import io.github.zeroone3010.yahueapi.v2.Group;
 
 import static spark.Spark.get;
 
 public final class HueSceneRoute {
-    private final HueController hueController = Deamon.getInstance().getHueController();
+    private final HueModule hueModule = Deamon.getModuleManager().get(HueModule.class);
 
     public HueSceneRoute(WebModule webModule) {
         get(Route.HUE_SCENE.getPath(), (request, response) -> {
@@ -21,29 +20,15 @@ public final class HueSceneRoute {
             String room = request.params(":group");
             String scene = request.params(":scene");
 
-            Group group = hueController.getRoomByName(room);
+            Group group = this.hueModule.getRoomByName(room);
             if (group == null) {
-                response.body(getError("Room not found").toString());
+                response.body(webModule.getError("Room not found").toString());
                 return response.body();
             }
 
-            hueController.setScene(group, scene);
-            response.body(getSuccess("Hue light updated").toString());
+            this.hueModule.setScene(group, scene);
+            response.body(webModule.getSuccess("Hue light updated").toString());
             return response.body();
         });
-    }
-
-    public JsonObject getError(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", false);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
-    }
-
-    public JsonObject getSuccess(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", true);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
     }
 }

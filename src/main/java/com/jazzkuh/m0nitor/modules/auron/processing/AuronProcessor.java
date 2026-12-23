@@ -1,39 +1,42 @@
 package com.jazzkuh.m0nitor.modules.auron.processing;
 
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.framework.auron.AuronHandler;
+import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.modules.auron.processing.handlers.*;
 import lombok.Getter;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-public class AuronProcessor {
-    private final List<AuronHandler> handlers = new ArrayList<>();
+public final class AuronProcessor {
+    private final AuronModule auronModule;
+    private final List<AuronHandler> handlers;
 
-    public AuronProcessor() {
-        handlers.add(new InitialStatesHandler());
-        handlers.add(new ModuleHandler());
-        handlers.add(new FaderHandler());
-        handlers.add(new CueHandler());
-        handlers.add(new MicrophoneHandler());
-        handlers.add(new ButtonHandler());
-        handlers.add(new MeteringHandler());
-        handlers.add(new ModuleActiveHandler());
-        handlers.add(new RouteHandler());
-        handlers.add(new ConfigSourceHandler());
+    public AuronProcessor(AuronModule auronModule) {
+        this.auronModule = auronModule;
+        this.handlers = List.of(
+                new InitialStatesHandler(auronModule),
+                new ModuleHandler(auronModule),
+                new FaderHandler(auronModule),
+                new CueHandler(auronModule),
+                new MicrophoneHandler(auronModule),
+                new ButtonHandler(auronModule),
+                new MeteringHandler(auronModule),
+                new ModuleActiveHandler(auronModule),
+                new RouteHandler(auronModule),
+                new ConfigSourceHandler(auronModule)
+        );
     }
 
     public void process(String msg, JsonObject param) {
         try {
-            for (AuronHandler handler : handlers) {
+            for (AuronHandler handler : this.handlers) {
                 if (!handler.shouldProcess(msg)) continue;
                 handler.process(msg, param);
             }
         } catch (Exception exception) {
-            Deamon.getLogger().info("Error while receiving data: " + exception.getMessage());
+            this.auronModule.getLogger().warn("Error while processing {}: {}", msg, exception.getMessage());
         }
     }
 }

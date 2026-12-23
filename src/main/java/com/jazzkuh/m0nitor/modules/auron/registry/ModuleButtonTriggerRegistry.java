@@ -1,11 +1,11 @@
 package com.jazzkuh.m0nitor.modules.auron.registry;
 
-import com.jazzkuh.m0nitor.framework.auron.button.ModuleButton;
-import com.jazzkuh.m0nitor.framework.auron.button.ModuleButtonTrigger;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerType;
-import com.jazzkuh.m0nitor.modules.auron.trigger.module.SpotifyTrigger;
-import com.jazzkuh.m0nitor.modules.auron.trigger.module.SubBusTrigger;
+import com.jazzkuh.m0nitor.framework.auron.enums.ModuleButton;
+import com.jazzkuh.m0nitor.framework.auron.triggers.ModuleButtonTrigger;
+import com.jazzkuh.m0nitor.framework.auron.actions.TriggerAction;
+import com.jazzkuh.m0nitor.framework.auron.enums.TriggerType;
+import com.jazzkuh.m0nitor.modules.auron.triggers.module.SpotifyTrigger;
+import com.jazzkuh.m0nitor.modules.auron.triggers.module.SubBusTrigger;
 import lombok.Getter;
 
 import java.util.HashMap;

@@ -1,16 +1,15 @@
 package com.jazzkuh.m0nitor.modules.web.routes;
 
-import com.google.gson.JsonObject;
 import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.web.Route;
+import com.jazzkuh.m0nitor.framework.web.enums.Route;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
-import com.jazzkuh.m0nitor.utils.hue.HueController;
+import com.jazzkuh.m0nitor.modules.hue.HueModule;
 import io.github.zeroone3010.yahueapi.v2.Light;
 
 import static spark.Spark.get;
 
 public final class HueRoute {
-    private final HueController hueController = Deamon.getInstance().getHueController();
+    private final HueModule hueModule = Deamon.getModuleManager().get(HueModule.class);
 
     public HueRoute(WebModule webModule) {
         get(Route.HUE.getPath(), (request, response) -> {
@@ -21,45 +20,31 @@ public final class HueRoute {
             String action = request.params(":action");
             String light = request.params(":light");
 
-            Light hueLight = hueController.getLightByName(light);
+            Light hueLight = this.hueModule.getLightByName(light);
             if (hueLight == null) {
-                response.body(getError("Light not found").toString());
+                response.body(webModule.getError("Light not found").toString());
                 return response.body();
             }
 
             switch (action.toLowerCase()) {
                 case "toggle":
-                    hueController.setLightState(hueLight, !hueLight.isOn());
+                    this.hueModule.setLightState(hueLight, !hueLight.isOn());
                     break;
                 case "on":
                     if (hueLight.isOn()) break;
-                    hueController.setLightState(hueLight, true);
+                    this.hueModule.setLightState(hueLight, true);
                     break;
                 case "off":
                     if (!hueLight.isOn()) break;
-                    hueController.setLightState(hueLight, false);
+                    this.hueModule.setLightState(hueLight, false);
                     break;
                 default:
-                    response.body(getError("Invalid action").toString());
+                    response.body(webModule.getError("Invalid action").toString());
                     return response.body();
             }
 
-            response.body(getSuccess("Hue light updated").toString());
+            response.body(webModule.getSuccess("Hue light updated").toString());
             return response.body();
         });
-    }
-
-    public JsonObject getError(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", false);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
-    }
-
-    public JsonObject getSuccess(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", true);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
     }
 }

@@ -1,7 +1,6 @@
 package com.jazzkuh.m0nitor.modules.web.routes;
 
-import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.framework.web.Route;
+import com.jazzkuh.m0nitor.framework.web.enums.Route;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
 
 import static spark.Spark.get;
@@ -18,26 +17,12 @@ public final class PFLControlRoute {
                 case "reset":
                     break;
                 default:
-                    response.body(getError("Invalid value").toString());
+                    response.body(webModule.getError("Invalid value").toString());
                     return response.body();
             }
 
-            response.body(getSuccess("PFL Control updated").toString());
+            response.body(webModule.getSuccess("PFL Control updated").toString());
             return response.body();
         });
-    }
-
-    public JsonObject getError(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", false);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
-    }
-
-    public JsonObject getSuccess(String message) {
-        JsonObject jsonObject = new JsonObject();
-        jsonObject.addProperty("success", true);
-        jsonObject.addProperty("message", message);
-        return jsonObject;
     }
 }

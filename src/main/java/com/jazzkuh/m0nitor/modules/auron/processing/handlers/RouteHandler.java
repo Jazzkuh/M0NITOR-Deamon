@@ -1,20 +1,18 @@
 package com.jazzkuh.m0nitor.modules.auron.processing.handlers;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.framework.auron.AuronHandler;
-import com.jazzkuh.m0nitor.framework.auron.Module;
-import com.jazzkuh.m0nitor.framework.auron.channel.ChannelTrigger;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerType;
+import com.jazzkuh.m0nitor.framework.auron.objects.Module;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
-import com.jazzkuh.m0nitor.modules.auron.registry.ChannelTriggerRegistry;
-import lombok.SneakyThrows;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 
-public class RouteHandler extends AuronHandler {
-    private final AuronModule auronModule = Deamon.getModuleManager().get(AuronModule.class);
+@RequiredArgsConstructor
+public final class RouteHandler extends AuronHandler {
+
+    private final AuronModule auronModule;
 
     @Override
     public boolean shouldProcess(String msg) {
@@ -22,20 +20,20 @@ public class RouteHandler extends AuronHandler {
     }
 
     @Override
-    @SneakyThrows
     public void process(String msg, JsonObject param) {
-        for (Map.Entry<String, com.google.gson.JsonElement> entry : param.entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : param.entrySet()) {
             int channelId = Integer.parseInt(entry.getKey().split("_")[1]);
-            Deamon.getLogger().info("Processing channel " + channelId + ": " + entry.getValue().getAsJsonObject().toString());
+            JsonObject routes = entry.getValue().getAsJsonObject();
+            this.auronModule.getLogger().info("Processing channel {}: {}", channelId, routes);
 
-            String bus = entry.getValue().getAsJsonObject().entrySet().iterator().next().getKey();
-            boolean value = entry.getValue().getAsJsonObject().get(bus).getAsBoolean();
+            String bus = routes.entrySet().iterator().next().getKey();
+            boolean value = routes.get(bus).getAsBoolean();
 
-            Module module = auronModule.getModules().get(channelId);
+            Module module = this.auronModule.getModules().get(channelId);
             switch (bus) {
                 case "pgm" -> module.setPgm(value);
                 case "sub" -> module.setSub(value);
-                default -> Deamon.getLogger().info("Channel " + channelId + " has an unknown routing: " + bus);
+                default -> this.auronModule.getLogger().info("Channel {} has an unknown routing: {}", channelId, bus);
             }
         }
     }

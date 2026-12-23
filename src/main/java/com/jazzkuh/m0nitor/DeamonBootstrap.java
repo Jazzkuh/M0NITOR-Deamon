@@ -1,0 +1,17 @@
+package com.jazzkuh.m0nitor;
+
+import lombok.SneakyThrows;
+
+import java.util.Properties;
+
+public class DeamonBootstrap {
+    @SneakyThrows
+    static void main(String[] args) {
+        Properties properties = System.getProperties();
+
+        properties.setProperty("apple.awt.enableTemplateImages", "true");
+        properties.setProperty("SPOTIFY_API_DEBUG", "false");
+
+        new Deamon();
+    }
+}

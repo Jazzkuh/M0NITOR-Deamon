@@ -1,21 +1,23 @@
 package com.jazzkuh.m0nitor.modules.auron.processing.handlers;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.auron.Module;
-import com.jazzkuh.m0nitor.framework.auron.button.ModuleButton;
-import com.jazzkuh.m0nitor.framework.auron.button.ModuleButtonTrigger;
-import com.jazzkuh.m0nitor.framework.auron.trigger.TriggerAction;
-import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.framework.auron.AuronHandler;
+import com.jazzkuh.m0nitor.framework.auron.actions.TriggerAction;
+import com.jazzkuh.m0nitor.framework.auron.enums.ModuleButton;
+import com.jazzkuh.m0nitor.framework.auron.objects.Module;
+import com.jazzkuh.m0nitor.framework.auron.triggers.ModuleButtonTrigger;
+import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.modules.auron.registry.ModuleButtonTriggerRegistry;
 import com.jazzkuh.m0nitor.utils.EmberLedUtil;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
-public class InitialStatesHandler extends AuronHandler {
-    private final AuronModule auronModule = Deamon.getModuleManager().get(AuronModule.class);
+@RequiredArgsConstructor
+public final class InitialStatesHandler extends AuronHandler {
+
+    private final AuronModule auronModule;
 
     @Override
     public boolean shouldProcess(String msg) {
@@ -24,12 +26,12 @@ public class InitialStatesHandler extends AuronHandler {
 
     @Override
     public void process(String msg, JsonObject param) {
-        for (Map.Entry<String, com.google.gson.JsonElement> entry : param.entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : param.entrySet()) {
             if (!entry.getKey().startsWith("module_")) continue;
             int channelId = Integer.parseInt(entry.getKey().split("_")[1]);
             JsonObject data = entry.getValue().getAsJsonObject();
 
-            Module module = auronModule.getModules().get(channelId);
+            Module module = this.auronModule.getModules().get(channelId);
             module.setFaderLevel(data.get("level").getAsInt());
             module.setActive(data.get("on").getAsBoolean());
             module.setName(data.get("config_source_name").getAsString());
@@ -39,12 +41,11 @@ public class InitialStatesHandler extends AuronHandler {
             module.setSub(routes.get("sub").getAsBoolean());
         }
 
-
-        auronModule.restoreButtonLeds();
+        this.auronModule.restoreButtonLeds();
 
         for (ModuleButtonTrigger moduleButtonTrigger : ModuleButtonTriggerRegistry.getTriggers().keySet()) {
             ModuleButton moduleButton = moduleButtonTrigger.getModuleButton();
-            EmberLedUtil.writeStaticLed(auronModule, moduleButton, moduleButton.getDefaultLedColor());
+            EmberLedUtil.writeStaticLed(this.auronModule, moduleButton, moduleButton.getDefaultLedColor());
 
             TriggerAction triggerAction = ModuleButtonTriggerRegistry.getAction(moduleButtonTrigger);
             if (triggerAction == null) continue;

@@ -1,12 +1,11 @@
 package com.jazzkuh.m0nitor.modules.auron.tasks;
 
-import com.jazzkuh.m0nitor.Deamon;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlButton;
-import com.jazzkuh.m0nitor.framework.auron.button.ControlLedColor;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlButton;
+import com.jazzkuh.m0nitor.framework.auron.enums.ControlLedColor;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.utils.EmberLedUtil;
-import com.jazzkuh.m0nitor.utils.hue.HueController;
-import com.jazzkuh.m0nitor.utils.hue.HueEntertainment;
+import com.jazzkuh.m0nitor.modules.hue.HueModule;
+import com.jazzkuh.m0nitor.modules.hue.manager.EntertainmentManager;
 import com.jazzkuh.modulemanager.generic.handlers.tasks.TaskInfo;
 import io.github.zeroone3010.yahueapi.v2.Group;
 import lombok.Getter;
@@ -19,7 +18,7 @@ import java.util.TimerTask;
 
 @RequiredArgsConstructor
 @TaskInfo(period = 40, delay = 1000, repeating = true)
-public class LightEffectTask extends TimerTask {
+public final class LightEffectTask extends TimerTask {
     private final AuronModule auronModule;
 
     private final Random random = new Random();
@@ -66,14 +65,14 @@ public class LightEffectTask extends TimerTask {
 
         if (this.auronModule.getEnabledButtons().contains("party_mode")) return;
 
-        HueController hueController = Deamon.getInstance().getHueController();
-        Group room = hueController.getRoomByName("Studio");
+        HueModule hueModule = this.auronModule.getHueModule();
+        Group room = hueModule.getRoomByName("Studio");
         if (room == null) {
-            hueController.getEntertainment().stop();
+            hueModule.getEntertainmentManager().stop();
             return;
         }
 
-        hueController.restoreSceneInstant(room, hueController.getLastScene());
+        hueModule.restoreSceneInstant(room, hueModule.getLastScene());
     }
 
     @Override
@@ -81,7 +80,7 @@ public class LightEffectTask extends TimerTask {
         try {
             if (this.effect == null) return;
 
-            HueEntertainment entertainment = Deamon.getInstance().getHueController().getEntertainment();
+            EntertainmentManager entertainment = this.auronModule.getHueModule().getEntertainmentManager();
             if (this.running && !entertainment.isStreaming()) {
                 this.running = false;
             }
@@ -174,10 +173,10 @@ public class LightEffectTask extends TimerTask {
                 if (this.effect.equals("blinder")) {
                     Arrays.fill(colors, Color.WHITE);
                 } else if (this.tick >= 100) {
-                    HueController hueController = Deamon.getInstance().getHueController();
+                    HueModule hueModule = this.auronModule.getHueModule();
 
                     for (ControlButton button : this.auronModule.getHueButtons()) {
-                        if (button == hueController.getLastButton()) {
+                        if (button == hueModule.getLastButton()) {
                             EmberLedUtil.writeStaticLed(this.auronModule, button, ControlLedColor.YELLOW);
                             continue;
                         }
@@ -225,7 +224,7 @@ public class LightEffectTask extends TimerTask {
             entertainment.setColors(colors);
             this.tick++;
         } catch (Exception exception) {
-            Deamon.getLogger().warn("Error in light effect task: " + exception.getMessage());
+            this.auronModule.getLogger().warn("Error in light effect task: {}", exception.getMessage());
         }
     }
 }

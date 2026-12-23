@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ClaudeCodeEditorTabs">
-    <option name="activeSessionId" value="6566cace-104e-40aa-a582-04906ceaa0cb" />
+    <option name="activeSessionId" value="a095437c-fa2b-44f8-96f2-d5d0bdb9eff9" />
     <option name="openSessionIds">
       <list>
         <option value="6566cace-104e-40aa-a582-04906ceaa0cb" />
+        <option value="a095437c-fa2b-44f8-96f2-d5d0bdb9eff9" />
       </list>
     </option>
     <option name="sessionPaths">
       <map>
         <entry key="6566cace-104e-40aa-a582-04906ceaa0cb" value="/sessions/eb019ee5-c0f7-46af-82fb-f897875592ab" />
+        <entry key="a095437c-fa2b-44f8-96f2-d5d0bdb9eff9" value="/sessions/ec22da62-9d7a-4014-8563-553203dcac05" />
       </map>
     </option>
     <option name="sessionTitles">
       <map>
         <entry key="6566cace-104e-40aa-a582-04906ceaa0cb" value="Partymode flashing rework" />
+        <entry key="a095437c-fa2b-44f8-96f2-d5d0bdb9eff9" value="Tray icon stays white" />
       </map>
     </option>
   </component>

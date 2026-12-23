@@ -1,6 +1,5 @@
 package com.jazzkuh.m0nitor.modules.web.socket;
 
-
 import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.modules.web.WebModule;
 import org.eclipse.jetty.websocket.api.Session;
