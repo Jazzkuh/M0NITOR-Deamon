@@ -19,5 +19,6 @@ public class WebSocketHandler {
     @OnWebSocketClose
     public void onClose(Session session, int statusCode, String reason) {
         webModule.getSessions().remove(session);
+        webModule.getBusySessions().remove(session);
     }
 }

@@ -10,6 +10,7 @@ import com.jazzkuh.modulemanager.generic.GenericModule;
 import com.jazzkuh.modulemanager.generic.GenericModuleManager;
 import lombok.Getter;
 import org.eclipse.jetty.websocket.api.Session;
+import org.eclipse.jetty.websocket.api.WriteCallback;
 import spark.Request;
 import spark.Response;
 
@@ -27,6 +28,9 @@ public final class WebModule extends GenericModule {
 
     @Getter
     private final Set<Session> sessions = ConcurrentHashMap.newKeySet();
+
+    @Getter
+    private final Set<Session> busySessions = ConcurrentHashMap.newKeySet();
 
     private final ScheduledExecutorService broadcastScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "web-broadcast");
@@ -147,13 +151,28 @@ public final class WebModule extends GenericModule {
         for (Session session : this.sessions) {
             if (!session.isOpen()) {
                 this.sessions.remove(session);
+                this.busySessions.remove(session);
                 continue;
             }
 
+            if (!this.busySessions.add(session)) continue;
+
             try {
-                session.getRemote().sendString(message);
+                session.getRemote().sendString(message, new WriteCallback() {
+                    @Override
+                    public void writeSuccess() {
+                        WebModule.this.busySessions.remove(session);
+                    }
+
+                    @Override
+                    public void writeFailed(Throwable throwable) {
+                        WebModule.this.sessions.remove(session);
+                        WebModule.this.busySessions.remove(session);
+                    }
+                });
             } catch (Exception exception) {
                 this.sessions.remove(session);
+                this.busySessions.remove(session);
             }
         }
     }

@@ -36,9 +36,8 @@ import java.util.List;
 public final class HueModule extends GenericModule {
 
     private final EntertainmentManager entertainmentManager = new EntertainmentManager(this);
-    private final List<Light> lights = new ArrayList<>();
-
-    private Hue hue;
+    private volatile List<Light> lights = new ArrayList<>();
+    private volatile Hue hue;
     private SSLSocketFactory socketFactory;
 
     @Setter
@@ -81,16 +80,26 @@ public final class HueModule extends GenericModule {
         }
 
         Concurrency.async().execute(() -> {
-            try {
-                Hue hue = new Hue(configuration.getHueBridgeIp(), configuration.getHueBridgeToken());
-                for (Group room : hue.getRooms().values()) {
-                    this.lights.addAll(room.getLights());
-                }
+            while (this.hue == null) {
+                try {
+                    Hue hue = new Hue(configuration.getHueBridgeIp(), configuration.getHueBridgeToken());
+                    List<Light> lights = new ArrayList<>();
+                    for (Group room : hue.getRooms().values()) {
+                        lights.addAll(room.getLights());
+                    }
 
-                this.hue = hue;
-                this.getLogger().info("Connected to Hue bridge {} with {} lights", configuration.getHueBridgeIp(), this.lights.size());
-            } catch (Exception exception) {
-                this.getLogger().warn("Failed to connect to Hue bridge {}: {}", configuration.getHueBridgeIp(), exception.getMessage());
+                    this.lights = lights;
+                    this.hue = hue;
+                    this.getLogger().info("Connected to Hue bridge {} with {} lights", configuration.getHueBridgeIp(), lights.size());
+                } catch (Exception exception) {
+                    this.getLogger().warn("Failed to connect to Hue bridge {}, retrying in 30s: {}", configuration.getHueBridgeIp(), exception.getMessage());
+
+                    try {
+                        Thread.sleep(30000);
+                    } catch (InterruptedException interruptedException) {
+                        return;
+                    }
+                }
             }
         });
     }

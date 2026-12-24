@@ -8,6 +8,8 @@ import com.jazzkuh.m0nitor.Deamon;
 import com.jazzkuh.m0nitor.modules.auron.AuronModule;
 import com.jazzkuh.m0nitor.modules.auron.processing.AuronProcessor;
 import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.framing.CloseFrame;
 import org.java_websocket.handshake.ServerHandshake;
 
 import java.net.URI;
@@ -16,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class AuronSocket extends WebSocketClient {
     private static final List<String> SUBSCRIPTIONS = List.of(
@@ -43,15 +46,15 @@ public final class AuronSocket extends WebSocketClient {
         return thread;
     });
 
-    private volatile boolean reconnecting = false;
+    private final AtomicBoolean reconnecting = new AtomicBoolean(false);
     private volatile boolean shuttingDown = false;
     private int reconnectAttempts = 0;
 
     public AuronSocket(AuronModule auronModule) {
-        super(URI.create(Deamon.getDefaultConfiguration().getAuronUrl()));
+        super(URI.create(Deamon.getDefaultConfiguration().getAuronUrl()), new Draft_6455(), null, 10000);
         this.auronModule = auronModule;
         this.auronProcessor = new AuronProcessor(auronModule);
-        this.setConnectionLostTimeout(30);
+        this.setConnectionLostTimeout(10);
     }
 
     @Override
@@ -89,8 +92,7 @@ public final class AuronSocket extends WebSocketClient {
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        if (this.shuttingDown || this.reconnecting) return;
-        this.reconnecting = true;
+        if (this.shuttingDown || !this.reconnecting.compareAndSet(false, true)) return;
 
         long delay = Math.min(30, 1L << Math.min(this.reconnectAttempts, 5));
         this.reconnectAttempts++;
@@ -102,7 +104,7 @@ public final class AuronSocket extends WebSocketClient {
             } catch (Exception exception) {
                 this.auronModule.getLogger().warn("Reconnect to AURON failed: {}", exception.getMessage());
             } finally {
-                this.reconnecting = false;
+                this.reconnecting.set(false);
             }
 
             if (!this.isOpen() && !this.shuttingDown) {
@@ -114,6 +116,13 @@ public final class AuronSocket extends WebSocketClient {
     @Override
     public void onError(Exception exception) {
         this.auronModule.getLogger().warn("WebSocket error: {}", exception.getMessage());
+    }
+
+    public void recover() {
+        if (this.shuttingDown || this.isOpen()) return;
+
+        this.closeConnection(CloseFrame.ABNORMAL_CLOSE, "connection attempt timed out");
+        this.onClose(CloseFrame.ABNORMAL_CLOSE, "connection lost", false);
     }
 
     public void shutdown() {

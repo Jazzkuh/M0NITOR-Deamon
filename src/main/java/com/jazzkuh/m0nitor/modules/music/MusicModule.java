@@ -17,11 +17,19 @@ import lombok.Getter;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Getter
 public final class MusicModule extends GenericModule {
 
     private final PgmTempoDetector pgmTempoDetector = new PgmTempoDetector();
+
+    private final ExecutorService mediaKeyExecutor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "music-media-keys");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private SpotifyAPI spotifyAPI;
 
@@ -55,11 +63,13 @@ public final class MusicModule extends GenericModule {
     }
 
     public void pressMediaKey(MediaKey mediaKey) {
-        try {
-            this.spotifyAPI.pressMediaKey(mediaKey);
-        } catch (IllegalArgumentException exception) {
-            this.getLogger().error("Failed to press media key {}", mediaKey, exception);
-        }
+        this.mediaKeyExecutor.execute(() -> {
+            try {
+                this.spotifyAPI.pressMediaKey(mediaKey);
+            } catch (Exception exception) {
+                this.getLogger().error("Failed to press media key {}", mediaKey, exception);
+            }
+        });
     }
 
     public boolean isPlaying() {

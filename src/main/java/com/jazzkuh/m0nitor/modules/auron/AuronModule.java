@@ -95,8 +95,10 @@ public final class AuronModule extends GenericModule {
 
         this.pingScheduler.scheduleAtFixedRate(() -> {
             try {
-                if (this.auronSocket != null && this.auronSocket.isOpen()) {
+                if (this.auronSocket.isOpen()) {
                     this.auronSocket.send("{\"msg\":\"ping\"}");
+                } else {
+                    this.auronSocket.recover();
                 }
             } catch (Exception exception) {
                 this.getLogger().warn("Failed to ping AURON: {}", exception.getMessage());

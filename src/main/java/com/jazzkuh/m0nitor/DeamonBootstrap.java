@@ -11,6 +11,8 @@ public class DeamonBootstrap {
 
         properties.setProperty("apple.awt.enableTemplateImages", "true");
         properties.setProperty("SPOTIFY_API_DEBUG", "false");
+        properties.setProperty("sun.net.client.defaultConnectTimeout", "3000");
+        properties.setProperty("sun.net.client.defaultReadTimeout", "5000");
 
         new Deamon();
     }
